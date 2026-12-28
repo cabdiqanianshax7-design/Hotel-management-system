@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Settings {
+  id           Int      @id @default(1)
+  hotelName    String   @default("Hotel Management System")
+  tagline      String   @default("Your Comfort, Our Priority")
+  address      String   @default("123 Ocean Drive, Mogadishu")
+  phone        String   @default("+252 61 000 0000")
+  email        String   @default("info@hotel.com")
+  currency     String   @default("$")
+  updatedAt    DateTime @updatedAt
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String        @default("ADMIN") // ADMIN | STAFF
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  activity     ActivityLog[]
+}
+
+model Room {
+  id           String        @id @default(cuid())
+  roomNumber   String        @unique
+  type         String        @default("Standard") // Standard | Deluxe | Suite
+  price        Float         @default(120)
+  status       String        @default("AVAILABLE") // AVAILABLE | BOOKED | MAINTENANCE
+  image        String        @default("")
+  description  String        @default("")
+  createdAt    DateTime      @default(now())
+  reservations Reservation[]
+}
+
+model Guest {
+  id           String        @id @default(cuid())
+  fullName     String
+  phone        String        @default("")
+  email        String        @default("")
+  guestType    String        @default("Regular") // Regular | VIP | Corporate
+  photo        String        @default("")
+  status       String        @default("CHECKED_IN") // CHECKED_IN | CHECKED_OUT
+  createdAt    DateTime      @default(now())
+  reservations Reservation[]
+}
+
+model Reservation {
+  id         String    @id @default(cuid())
+  guestId    String
+  guest      Guest     @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  roomId     String
+  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  checkIn    String    // YYYY-MM-DD
+  checkOut   String    // YYYY-MM-DD
+  status     String    @default("PENDING") // PENDING | CONFIRMED | CHECKED_IN | CHECKED_OUT | CANCELLED
+  total      Float     @default(0)
+  notes      String    @default("")
+  createdAt  DateTime  @default(now())
+  payment    Payment?
+}
+
+model Payment {
+  id            String      @id @default(cuid())
+  reservationId String      @unique
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  amount        Float
+  method        String      @default("Cash") // Cash | Card | Bank Transfer | Mobile Money
+  status        String      @default("PAID") // PAID | PENDING | REFUNDED
+  reference     String      @default("")
+  paidAt        DateTime    @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  entity      String
+  description String
+  createdAt   DateTime @default(now())
+}
